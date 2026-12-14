@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debatium</title>
+<meta name="description" content="Debatium is Vietnam's leading smart matchmaking platform for academic debate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---- Tokens copied from src/index.css ---- */
+:root{
+  --primary-50:#FAEDF5; --primary-100:#F0C7E1; --primary-200:#E491C9; --primary-300:#d257b0; --primary-400:#9C3F82; --primary-500:#692857; --primary-600:#3A132F;
+  --brand:#B93F82; --brand-hover:#a23270;
+  --accent-50:#C9E491; --accent-100:#A4BB76; --accent-300:#606D43; --accent-400:#404A2C;
+  --secondary-50:#DCECF5; --secondary-100:#91C9E4; --secondary-300:#537B8E; --secondary-400:#3A5765;
+  --neutral-50:#F1F0F1; --neutral-100:#D5D2D4; --neutral-200:#B0AAAE; --neutral-300:#8C8489; --neutral-400:#676065; --neutral-500:#443F42; --neutral-600:#242123;
+  --background:oklch(1 0 0); --foreground:oklch(0.148 0.004 228.8);
+  --muted:oklch(0.963 0.002 197.1); --muted-foreground:oklch(0.56 0.021 213.5);
+  --border:oklch(0.925 0.005 214.3); --ring:oklch(0.723 0.014 214.4);
+  --destructive:oklch(0.577 0.245 27.325);
+  --radius:.5rem; --radius-sm:calc(var(--radius)*.6); --radius-md:calc(var(--radius)*.8); --radius-lg:var(--radius); --radius-xl:calc(var(--radius)*1.4); --radius-2xl:calc(var(--radius)*1.8); --radius-3xl:calc(var(--radius)*2.2);
+  --page-slide-dur:200ms; --page-fade-dur:200ms; --page-slide-distance:8px; --page-blur:3px; --page-slide-ease:cubic-bezier(0.22,1,0.36,1);
+  --modal-open-dur:250ms; --modal-ease:cubic-bezier(0.22,1,0.36,1);
+  --avatar-lift:-4px; --avatar-dur:320ms; --avatar-ease-out:cubic-bezier(0.34,3.85,0.64,1);
+  --check-ease-out:cubic-bezier(0.22,1,0.36,1);
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes dashboardToastEnter{from{opacity:0;transform:translateX(16px) translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes sparConfirmEnter{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes hostCtaPulse{0%{box-shadow:0 0 0 0 rgba(185,63,130,.45)}70%{box-shadow:0 0 0 12px rgba(185,63,130,0)}100%{box-shadow:0 0 0 0 rgba(185,63,130,0)}}
+@keyframes checkIn{from{opacity:0;transform:rotate(80deg) translateY(40px);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes checkPath{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+
+*{box-sizing:border-box;border-color:var(--border)}
+html{font-family:'Manrope',sans-serif;scrollbar-gutter:stable}
+body{margin:0;background:var(--background);color:var(--foreground);font-size:14px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid color-mix(in oklch,var(--ring) 60%,transparent);outline-offset:2px}
+
+/* navbar (RootLayout) */
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.nav-in{max-width:1180px;margin:0 auto;height:64px;padding:0 24px;display:flex;align-items:center;gap:24px}
+.logo{font-weight:800;font-size:20px;color:var(--brand);letter-spacing:-.02em}
+.nav-links{display:flex;gap:4px}
+.nav-links a{padding:8px 12px;border-radius:var(--radius-md);color:var(--neutral-400);font-weight:600}
+.nav-links a:hover{background:var(--muted);color:var(--foreground)}
+.nav-links a.on{color:var(--brand);background:var(--primary-50)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.coin-chip{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:5px 12px 5px 6px;font-weight:700}
+.coin-chip:hover{border-color:var(--primary-200)}
+.coin{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#F4C94B,#D99A1E);display:grid;place-items:center;font-size:11px;color:#6b4a00;font-weight:800}
+.icon-btn{position:relative;width:38px;height:38px;border-radius:var(--radius-md);border:1px solid var(--border);background:#fff;display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{background:var(--muted)}
+.badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.user-sel{border:1px solid var(--border);border-radius:var(--radius-md);padding:8px 10px;background:#fff;max-width:190px}
+
+main{max-width:1180px;margin:0 auto;padding:32px 24px 96px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.2}
+h2{font-size:18px;font-weight:700;margin:0 0 12px}
+.sub{color:var(--muted-foreground);margin:4px 0 0}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+
+/* buttons (shadcn-ish) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:var(--radius-md);border:1px solid transparent;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn-brand{background:var(--brand);color:#fff}
+.btn-brand:hover{background:var(--brand-hover)}
+.btn-outline{background:#fff;border-color:var(--border)}
+.btn-outline:hover{background:var(--muted)}
+.btn-ghost{background:transparent}
+.btn-ghost:hover{background:var(--muted)}
+.btn-danger{background:#fff;border-color:color-mix(in oklch,var(--destructive) 35%,white);color:var(--destructive)}
+.btn-danger:hover{background:color-mix(in oklch,var(--destructive) 8%,white)}
+.btn-lg{height:44px;padding:0 20px;font-size:15px;border-radius:var(--radius-lg)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.host-spar-cta{position:relative}
+.host-spar-cta::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:hostCtaPulse 2s ease-out 1s 4}
+
+/* tabs + page slide */
+.tabs{display:inline-flex;background:var(--muted);border-radius:var(--radius-lg);padding:4px;gap:2px;margin-bottom:20px}
+.tabs button{white-space:nowrap;border:none;background:transparent;padding:7px 14px;border-radius:var(--radius-md);font-weight:600;color:var(--muted-foreground);cursor:pointer;display:flex;gap:6px;align-items:center}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--foreground);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tabs .n{font-size:12px;background:var(--neutral-50);border-radius:999px;padding:0 7px}
+.tabs button[aria-selected="true"] .n{background:var(--primary-50);color:var(--brand)}
+.t-page{animation:pageIn var(--page-slide-dur) var(--page-slide-ease)}
+@keyframes pageIn{from{opacity:0;transform:translateX(var(--from,0));filter:blur(var(--page-blur))}to{opacity:1;transform:none;filter:none}}
+
+/* spar cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-2xl);padding:20px;box-shadow:0 4px 20px rgba(156,63,130,.03)}
+.spar-card{display:flex;flex-direction:column;gap:14px;cursor:pointer;transition:border-color .15s}
+.spar-card:hover{border-color:var(--primary-100)}
+.spar-card.dim{opacity:.6}
+.sc-top{display:flex;gap:14px;align-items:flex-start}
+.date{width:52px;flex:none;border-radius:var(--radius-xl);background:var(--primary-50);color:var(--primary-500);text-align:center;padding:6px 0}
+.date b{display:block;font-size:20px;line-height:1.1;font-weight:800}
+.date span{font-size:11px;font-weight:700;letter-spacing:.02em}
+.sc-time{font-weight:700;font-size:16px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;border:1px solid transparent}
+.p-format{background:var(--secondary-50);color:var(--secondary-400)}
+.p-paid{background:#FFF6DD;color:#8A5B00}
+.p-free{background:var(--neutral-50);color:var(--neutral-400)}
+.p-open{background:var(--primary-50);color:var(--primary-400)}
+.p-conf{background:color-mix(in oklch,var(--accent-50) 45%,white);color:var(--accent-400)}
+.p-canc{background:color-mix(in oklch,var(--destructive) 10%,white);color:var(--destructive)}
+.p-muted{background:var(--muted);color:var(--muted-foreground)}
+.slots{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:13px}
+.slots .lbl{color:var(--muted-foreground)}
+.bar{height:6px;border-radius:3px;background:var(--neutral-50);position:relative;overflow:hidden;display:flex;gap:2px}
+.bar i{flex:1;background:var(--neutral-50);border-radius:2px}
+.bar i.f{background:var(--brand)}
+.bar i.need{background:var(--primary-100)}
+.bar i.fj{background:var(--secondary-300)}
+.sc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px dashed var(--border);padding-top:12px}
+.avatars{display:flex}
+.av{width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;margin-left:-8px;transition:transform var(--avatar-dur) var(--avatar-ease-out)}
+.av:first-child{margin-left:0}
+.avatars:hover .av{transform:translateY(var(--avatar-lift))}
+.av.j{border-radius:8px}
+.host-line{font-size:12px;color:var(--muted-foreground)}
+.empty{text-align:center;padding:56px 16px;border:1px dashed var(--border);border-radius:var(--radius-2xl);color:var(--muted-foreground)}
+.empty b{display:block;color:var(--foreground);font-size:16px;margin-bottom:4px}
+.empty .btn{margin-top:14px}
+
+/* detail */
+.back{display:inline-flex;gap:6px;color:var(--muted-foreground);font-weight:600;margin-bottom:16px}
+.back:hover{color:var(--foreground)}
+.detail{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:10px 16px;font-size:14px}
+.kv dt{color:var(--muted-foreground)}
+.kv dd{margin:0;font-weight:600}
+.roster{width:100%;border-collapse:collapse}
+.roster td,.roster th{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+.roster th{color:var(--muted-foreground);font-weight:600}
+.roster tr:last-child td{border-bottom:none}
+.who{display:flex;align-items:center;gap:10px}
+.who .av{margin:0;border:none}
+.side-card{position:sticky;top:84px;display:flex;flex-direction:column;gap:12px}
+.note{font-size:13px;color:var(--muted-foreground)}
+.progress-big{display:flex;gap:6px;margin:6px 0 2px}
+.seat{flex:1;height:34px;border-radius:var(--radius-md);border:1.5px dashed var(--neutral-100);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--neutral-300)}
+.seat.f{border:none;background:var(--brand);color:#fff}
+.seat.need{border-color:var(--primary-200)}
+.seat.judge{flex:1.4}
+.seat.judge.f{background:var(--secondary-400)}
+
+/* forms */
+.form{max-width:620px}
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:600;margin-bottom:6px}
+.input{width:100%;height:40px;border:1px solid var(--border);border-radius:var(--radius-md);padding:0 12px;background:#fff}
+.input:focus{outline:none;border-color:var(--primary-200);box-shadow:0 0 0 3px var(--primary-50)}
+.help{font-size:12px;color:var(--muted-foreground);margin-top:6px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice button{text-align:left;border:1.5px solid var(--border);background:#fff;border-radius:var(--radius-xl);padding:14px;cursor:pointer}
+.choice button b{display:block;font-size:15px}
+.choice button span{font-size:12px;color:var(--muted-foreground)}
+.choice button[aria-pressed="true"]{border-color:var(--brand);background:var(--primary-50)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* coins */
+.balance-card{background:linear-gradient(135deg,var(--primary-500),var(--brand));color:#fff;border:none}
+.balance-card .big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.balance-card .sub{color:var(--primary-100)}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.pack{border:1.5px solid var(--border);border-radius:var(--radius-2xl);padding:18px;background:#fff;cursor:pointer;text-align:left}
+.pack:hover{border-color:var(--brand)}
+.pack .amt{font-size:24px;font-weight:800}
+.pack .vnd{color:var(--muted-foreground);font-size:13px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl th{color:var(--muted-foreground);font-weight:600;background:#FBFBFB}
+.tbl td.null{color:var(--neutral-200);font-style:italic}
+.tbl-wrap{border:1px solid var(--border);border-radius:var(--radius-xl);overflow:auto;background:#fff}
+.plus{color:var(--accent-300);font-weight:700}
+.minus{color:var(--primary-400);font-weight:700}
+.pay{max-width:460px;margin:0 auto}
+.pay .line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.qr{width:180px;height:180px;margin:16px auto;border-radius:var(--radius-xl);background:
+  conic-gradient(from 90deg at 2px 2px,#0000 90deg,var(--neutral-600) 0) 0 0/12px 12px;opacity:.85}
+.result{text-align:center;max-width:440px;margin:40px auto}
+.check{width:72px;height:72px;margin:0 auto 16px;animation:checkIn 550ms var(--check-ease-out)}
+.check path{stroke-dasharray:40;animation:checkPath 550ms var(--check-ease-out) 80ms both}
+
+/* notifications */
+.notif{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.notif:last-child{border-bottom:none}
+.notif .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:7px;flex:none}
+.notif .dot.read{background:transparent}
+.notif time{font-size:12px;color:var(--muted-foreground)}
+
+/* toast + modal */
+.toasts{position:fixed;top:76px;right:20px;z-index:50;display:flex;flex-direction:column;gap:8px}
+.toast{background:#fff;border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:var(--radius-lg);padding:12px 14px;min-width:260px;max-width:360px;box-shadow:0 8px 28px rgba(36,33,35,.12);animation:dashboardToastEnter .28s var(--page-slide-ease)}
+.toast.err{border-left-color:var(--destructive)}
+.toast.confirm{border-left-color:var(--accent-300);animation:sparConfirmEnter .35s var(--page-slide-ease)}
+.overlay{position:fixed;inset:0;background:rgba(36,33,35,.45);display:grid;place-items:center;z-index:60;padding:16px}
+.modal{background:#fff;border-radius:var(--radius-2xl);padding:24px;max-width:420px;width:100%;animation:modalIn var(--modal-open-dur) var(--modal-ease)}
+@keyframes modalIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+
+/* dev panel (scratch tools, never on prod) */
+.dev{position:fixed;left:16px;bottom:16px;z-index:40;background:var(--neutral-600);color:#fff;border-radius:var(--radius-xl);padding:10px 12px;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.dev b{font-weight:700}
+.dev button,.dev a{background:var(--neutral-500);border:none;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px}
+.dev button:hover,.dev a:hover{background:var(--neutral-400)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:860px){
+  .nav-in{padding:0 14px;gap:10px}
+  .nav-links{display:none}
+  .detail{grid-template-columns:1fr}
+  .side-card{position:static}
+  .row2,.choice{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  .user-sel{max-width:130px}
+  .coins-top{grid-template-columns:1fr!important}
+  .tabs{display:flex;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<header class="nav"><div class="nav-in" id="navIn"></div></header>
+<main id="main" tabindex="-1"></main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div id="modalRoot"></div>
+<div class="dev" id="dev"></div>
+<script>
+/* ---------- Rules (from the product description) ---------- */
+const FEE = 59, MIN_LEAD_H = 2, CUTOFF_MIN = 15, MAX_DEB = 6, MIN_DEB = 4, DEFAULT_LEN_H = 2;
+const MIN = 60000, HOUR = 60 * MIN;
+const STORE = 'debatium-replica-v1';
+
+let S; // state
+
+/* ---------- utilities ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n, w) => String(n).padStart(w, '0');
+const nextId = (k, p, w) => p + pad(++S.seq[k], w);
+const fmt = t => new Date(t).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const fmtTime = t => new Date(t).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+const fmtFull = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth()+1,2)}-${pad(d.getDate(),2)} ${pad(d.getHours(),2)}:${pad(d.getMinutes(),2)}`; };
+const toLocalInput = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth()+1,2)}-${pad(d.getDate(),2)}T${pad(d.getHours(),2)}:${pad(d.getMinutes(),2)}`; };
+
+function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e){} }
+function load(){ try { const v = localStorage.getItem(STORE); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+
+/* ---------- lookups ---------- */
+const keyOf = b => b.Debater_ID ? 'D:' + b.Debater_ID : 'J:' + b.Judge_ID;
+function user(key){
+  if (!key) return null;
+  const [r, id] = key.split(':');
+  return r === 'D' ? {...S.debaters.find(d => d.Debater_ID === id), role:'Debater', key, id, name:S.debaters.find(d => d.Debater_ID === id)?.Debater_Name}
+                   : {...S.judges.find(j => j.Judge_ID === id), role:'Judge', key, id, name:S.judges.find(j => j.Judge_ID === id)?.Judge_Name};
+}
+const me = () => user(S.current);
+const spar = id => S.spars.find(s => s.Spar_ID === id);
+const bookingsOf = sid => S.bookings.filter(b => b.Spar_ID === sid);
+const accepted = sid => bookingsOf(sid).filter(b => b.Booking_Status === 'Accepted');
+const hostOf = sid => bookingsOf(sid).find(b => b.Is_Host);
+const myBooking = (sid, key) => bookingsOf(sid).find(b => keyOf(b) === key);
+function counts(sid){ const a = accepted(sid); return {j:a.filter(b => b.Judge_ID).length, d:a.filter(b => b.Debater_ID).length}; }
+const isOpen = s => s.Spar_Status === null;
+const overlaps = (a, b) => a.Start_Time < b.End_Time && b.Start_Time < a.End_Time;
+
+function overlapConflict(key, range, exceptSid){
+  return S.bookings.find(b => keyOf(b) === key && b.Booking_Status === 'Accepted' && b.Spar_ID !== exceptSid && (() => {
+    const s = spar(b.Spar_ID); return s.Spar_Status !== 'Cancelled' && overlaps(s, range);
+  })());
+}
+function unconfirmedPaid(debId){
+  return S.bookings.filter(b => b.Debater_ID === debId && b.Booking_Status === 'Accepted' && (() => {
+    const s = spar(b.Spar_ID); return isOpen(s) && s.Fee_Mode === 'Paid';
+  })()).length;
+}
+const balanceNeeded = debId => FEE * (unconfirmedPaid(debId) + 1);
+
+/* ---------- writes ---------- */
+function notify(key, text){ S.notifs.unshift({key, text, at:S.now, read:false}); }
+function txn(debId, type, amount, sid){
+  const d = S.debaters.find(x => x.Debater_ID === debId);
+  d.Current_Balance += type === 'Deduct' ? -amount : amount;
+  S.txns.push({Transaction_ID:nextId('t','T',5), Debater_ID:debId, Spar_ID:sid ?? null, Transaction_Type:type, Amount:amount, Current_Balance:d.Current_Balance, Timestamp:S.now});
+}
+function addBooking(sid, key, isHost, status){
+  const [r, id] = key.split(':');
+  const b = {Booking_ID:nextId('b','B',5), Spar_ID:sid, Judge_ID:r === 'J' ? id : null, Debater_ID:r === 'D' ? id : null, Is_Host:isHost, Booking_Status:status, Created_At:S.now};
+  S.bookings.push(b); return b;
+}
+function checkConfirm(sid){
+  const s = spar(sid); if (!isOpen(s)) return;
+  const c = counts(sid);
+  if (c.j >= 1 && c.d >= MIN_DEB){
+    s.Spar_Status = 'Confirmed';
+    if (s.Fee_Mode === 'Paid') accepted(sid).filter(b => b.Debater_ID).forEach(b => txn(b.Debater_ID, 'Deduct', FEE, sid));
+    accepted(sid).forEach(b => notify(keyOf(b), `Your spar on ${fmt(s.Start_Time)} is confirmed${s.Fee_Mode === 'Paid' && b.Debater_ID ? ' and 59 coins were deducted' : ''}.`));
+  }
+}
+function cancelSpar(sid, bySystem){
+  const s = spar(sid); s.Spar_Status = 'Cancelled';
+  bookingsOf(sid).forEach(b => {
+    if (b.Booking_Status === 'Accepted'){
+      if (!b.Is_Host) b.Booking_Status = 'Rejected';
+      notify(keyOf(b), `The spar on ${fmt(s.Start_Time)} was cancelled ${bySystem ? 'because it did not fill up before its start time' : 'by its host'}.`);
+    }
+  });
+}
+function runSystemJobs(){
+  S.spars.filter(s => isOpen(s) && s.Start_Time <= S.now).forEach(s => cancelSpar(s.Spar_ID, true));
+}
+
+/* ---------- actions (each returns an error string or nothing) ---------- */
+function createSpar(key, fee, start, end, force){
+  const u = user(key);
+  if (!force){
+    if (!(start >= S.now + MIN_LEAD_H * HOUR)) return `The start time must be at least ${MIN_LEAD_H} hours from now.`;
+    if (!(end > start)) return 'The end time must be after the start time.';
+    if (overlapConflict(key, {Start_Time:start, End_Time:end})) return 'You already have a spar at this time.';
+    if (fee === 'Paid' && u.role === 'Debater' && u.Current_Balance < balanceNeeded(u.id))
+      return `You need at least ${balanceNeeded(u.id)} coins to be in another Paid spar. Top up your wallet first.`;
+  }
+  const s = {Spar_ID:nextId('s','S',4), Spar_Status:null, Fee_Mode:fee, Start_Time:start, End_Time:end};
+  S.spars.push(s); addBooking(s.Spar_ID, key, true, 'Accepted'); return null;
+}
+function joinSpar(key, sid, force){
+  const s = spar(sid), u = user(key);
+  if (s.Spar_Status === 'Cancelled') return 'This spar was cancelled.';
+  if (myBooking(sid, key)) return 'You already have a booking in this spar.';
+  if (!force && S.now > s.Start_Time - CUTOFF_MIN * MIN) return `Joining closed ${CUTOFF_MIN} minutes before the start time.`;
+  if (!force && s.Fee_Mode === 'Paid' && u.role === 'Debater' && u.Current_Balance < balanceNeeded(u.id))
+    return `You need at least ${balanceNeeded(u.id)} coins to join another Paid spar. Top up your wallet first.`;
+  const c = counts(sid);
+  const full = u.role === 'Judge' ? c.j >= 1 : c.d >= MAX_DEB;
+  if (full){ addBooking(sid, key, false, 'Rejected'); notify(key, `You were rejected from the spar on ${fmt(s.Start_Time)} because it is full.`); return 'Rejected: this spar is already full.'; }
+  if (overlapConflict(key, s, sid)){ addBooking(sid, key, false, 'Rejected'); notify(key, `You were rejected from the spar on ${fmt(s.Start_Time)} because you already have a spar at that time.`); return 'Rejected: you already have a spar at this time.'; }
+  addBooking(sid, key, false, 'Accepted');
+  if (s.Spar_Status === 'Confirmed' && s.Fee_Mode === 'Paid' && u.role === 'Debater') txn(u.id, 'Deduct', FEE, sid);
+  checkConfirm(sid); return null;
+}
+function rejectBooking(hostKey, bid){
+  const b = S.bookings.find(x => x.Booking_ID === bid), s = spar(b.Spar_ID);
+  if (keyOf(hostOf(s.Spar_ID)) !== hostKey) return 'Only the host can reject people.';
+  if (!isOpen(s)) return 'People can only be rejected before the spar is confirmed.';
+  b.Booking_Status = 'Rejected'; notify(keyOf(b), `The host removed you from the spar on ${fmt(s.Start_Time)}.`); return null;
+}
+function exitSpar(key, sid){
+  const b = myBooking(sid, key), s = spar(sid);
+  if (b.Is_Host) return 'The host cannot leave. Cancel the spar instead.';
+  if (!isOpen(s)) return 'You can only leave before the spar is confirmed.';
+  b.Booking_Status = 'Exited'; return null;
+}
+function hostCancel(key, sid){
+  const s = spar(sid);
+  if (keyOf(hostOf(sid)) !== key) return 'Only the host can cancel this spar.';
+  if (!isOpen(s)) return 'A confirmed spar cannot be cancelled.';
+  cancelSpar(sid, false); return null;
+}
+function topUp(debId, amount){ txn(debId, 'Top_Up', amount, null); }
+function signUp(role, f){
+  const taken = v => [...S.debaters, ...S.judges].some(x => x.Username.toLowerCase() === v.toLowerCase() || x.Email.toLowerCase() === v.toLowerCase());
+  if (!f.name || !f.username || !f.email) return 'Fill in your name, username and email.';
+  if (taken(f.username)) return 'That username is already taken.';
+  if (taken(f.email)) return 'That email is already registered.';
+  if (role === 'Debater'){
+    const id = nextId('d','D',4);
+    S.debaters.push({Debater_ID:id, Debater_Name:f.name, Username:f.username, Email:f.email, Institution_Level:f.level, Current_Balance:0});
+    S.current = 'D:' + id;
+  } else {
+    const id = nextId('j','J',4);
+    S.judges.push({Judge_ID:id, Judge_Name:f.name, Username:f.username, Email:f.email});
+    S.current = 'J:' + id;
+  }
+  return null;
+}
+
+/* ---------- seed ---------- */
+function seed(){
+  const base = new Date(); base.setSeconds(0, 0); base.setMinutes(Math.ceil(base.getMinutes() / 15) * 15);
+  S = {now:base.getTime(), seq:{d:0,j:0,s:0,b:0,t:0}, debaters:[], judges:[], spars:[], bookings:[], txns:[], notifs:[], current:null};
+  const deb = [['Le Thao Yen','ThaoYen','High School'],['Dang Phuong Tam','PhuongTam','High School'],['Phan Ha Hieu','HaHieu','High School'],['Tran Ngoc Nhi','NgocNhi','Junior High School'],['Ho Minh Tam','MinhTam','High School'],['Pham Tuan Lam','TuanLam','High School'],['Vu Khanh Linh','KhanhLinh','Junior High School'],['Bui Quang Huy','QuangHuy','High School']];
+  deb.forEach(([n,u,l]) => S.debaters.push({Debater_ID:nextId('d','D',4), Debater_Name:n, Username:u, Email:u.toLowerCase()+'@gmail.com', Institution_Level:l, Current_Balance:0}));
+  [['Phan Nhat An','NhatAn'],['Ngo Thao An','ThaoAn'],['Ly Bao Mai','BaoMai']].forEach(([n,u]) => S.judges.push({Judge_ID:nextId('j','J',4), Judge_Name:n, Username:u, Email:u.toLowerCase()+'@gmail.com'}));
+  [500,200,100,59,200,100,0,1000].forEach((a,i) => a && topUp(S.debaters[i].Debater_ID, a));
+  const at = (dayOff, h, m) => { const d = new Date(S.now); d.setDate(d.getDate() + dayOff); d.setHours(h, m || 0, 0, 0); return d.getTime(); };
+  const D = i => 'D:' + S.debaters[i].Debater_ID, J = i => 'J:' + S.judges[i].Judge_ID;
+  // 1: open Paid, judge-hosted, 3 debaters in; one more confirms it
+  createSpar(J(0), 'Paid', at(1,19), at(1,21), true); const s1 = S.spars.at(-1).Spar_ID;
+  [0,1,4].forEach(i => joinSpar(D(i), s1, true));
+  // 2: confirmed Paid
+  createSpar(D(1), 'Paid', at(2,9), at(2,11), true); const s2 = S.spars.at(-1).Spar_ID;
+  joinSpar(J(1), s2, true); [4,5,7].forEach(i => joinSpar(D(i), s2, true));
+  // 3: open Free, debater-hosted, no judge yet
+  createSpar(D(2), 'Free', at(1,14), at(1,16), true); const s3 = S.spars.at(-1).Spar_ID;
+  [3,6].forEach(i => joinSpar(D(i), s3, true));
+  // 4: open Free starting in about 90 minutes: will be auto-cancelled
+  createSpar(J(2), 'Free', S.now + 90 * MIN, S.now + 210 * MIN, true); const s4 = S.spars.at(-1).Spar_ID;
+  joinSpar(D(6), s4, true);
+  // 5: open Paid, debater-hosted, needs a judge
+  createSpar(D(7), 'Paid', at(3,20), at(3,22), true); const s5 = S.spars.at(-1).Spar_ID;
+  [0,5].forEach(i => joinSpar(D(i), s5, true));
+  S.notifs = [];
+  S.current = D(2);
+}
+
+
+/* ================= UI (replica of the real app's core routes) ================= */
+const PACKS = [{c:100,vnd:'20.000đ'},{c:200,vnd:'40.000đ'},{c:500,vnd:'95.000đ'},{c:1000,vnd:'180.000đ'}];
+const PALETTE = ['#B93F82','#9C3F82','#537B8E','#3A5765','#606D43','#692857','#d257b0','#676065'];
+const color = key => PALETTE[[...key].reduce((a,c)=>a+c.charCodeAt(0),0) % PALETTE.length];
+const initials = n => (n||'?').split(' ').filter(Boolean).slice(-2).map(w=>w[0]).join('').toUpperCase();
+let dashTab = 'find_spars', prevTab = 'find_spars', hostFee = 'Free';
+
+function toast(msg, kind){
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind === true || kind === 'err' ? ' err' : kind === 'confirm' ? ' confirm' : '');
+  el.textContent = msg; $('#toasts').prepend(el);
+  setTimeout(() => el.remove(), 3800);
+}
+function modal(title, body, okLabel, onOk, danger){
+  $('#modalRoot').innerHTML = `<div class="overlay" id="ov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">${title}</h2><p class="sub">${body}</p><div class="modal-actions"><button class="btn btn-outline" data-close>Keep it</button><button class="btn ${danger?'btn-danger':'btn-brand'}" data-ok>${okLabel}</button></div></div></div>`;
+  const close = () => $('#modalRoot').innerHTML = '';
+  $('#ov').addEventListener('click', e => { if (e.target.id === 'ov' || e.target.hasAttribute('data-close')) close(); if (e.target.hasAttribute('data-ok')) { close(); onOk(); } });
+  $('[data-ok]').focus();
+}
+function avatar(key, cls){ const u = user(key); return `<span class="av ${cls||''} ${u.role==='Judge'?'j':''}" style="background:${color(key)}" title="${esc(u.name)} · ${u.role}">${initials(u.name)}</span>`; }
+const go = h => { location.hash = h; };
+
+/* ----- routing ----- */
+function route(){
+  const h = (location.hash || '#/').slice(1);
+  const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
+  const m = path.match(/^\/spar\/([A-Z0-9]+)$/);
+  if (path === '/' || path === '/dashboard') return ['dashboard'];
+  if (m) return ['spar', m[1]];
+  if (path === '/spar-booking') return ['booking'];
+  if (path === '/coins') return ['coins'];
+  if (path === '/coins/payment') return ['payment', q.get('amount')];
+  if (path === '/coins/success') return ['result', 'success', q.get('amount')];
+  if (path === '/coins/cancel') return ['result', 'cancel'];
+  if (path === '/notifications') return ['notifications'];
+  if (path === '/test-db') return ['db'];
+  return ['404'];
+}
+
+/* ----- navbar ----- */
+function renderNav(r){
+  const u = me(), unread = S.notifs.filter(n => n.key === S.current && !n.read).length;
+  const on = k => r[0] === k ? 'on' : '';
+  $('#navIn').innerHTML = `
+    <a class="logo" href="#/">Debatium</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#/" class="${on('dashboard')}">Dashboard</a>
+      <a href="#/spar-booking" class="${on('booking')}">Host a spar</a>
+      ${u.role==='Debater'?`<a href="#/coins" class="${['coins','payment','result'].includes(r[0])?'on':''}">Coins</a>`:''}
+    </nav>
+    <div class="nav-right">
+      ${u.role==='Debater'?`<a class="coin-chip" href="#/coins" title="Your coins"><span class="coin">C</span>${u.Current_Balance}</a>`:''}
+      <a class="icon-btn" href="#/notifications" aria-label="Notifications${unread?`, ${unread} unread`:''}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        ${unread?`<span class="badge">${unread}</span>`:''}
+      </a>
+      <select class="user-sel" id="userSel" aria-label="Switch account (demo)">
+        <optgroup label="Debaters">${S.debaters.map(d=>`<option value="D:${d.Debater_ID}" ${S.current==='D:'+d.Debater_ID?'selected':''}>${esc(d.Debater_Name)}</option>`).join('')}</optgroup>
+        <optgroup label="Judges">${S.judges.map(j=>`<option value="J:${j.Judge_ID}" ${S.current==='J:'+j.Judge_ID?'selected':''}>${esc(j.Judge_Name)}</option>`).join('')}</optgroup>
+      </select>
+    </div>`;
+  $('#userSel').onchange = e => { S.current = e.target.value; save(); render(); };
+}
+
+/* ----- shared spar bits ----- */
+function statusPill(s){
+  const mine = myBooking(s.Spar_ID, S.current);
+  if (s.Spar_Status === 'Cancelled') return `<span class="pill p-canc">Cancelled</span>`;
+  if (s.Spar_Status === 'Confirmed') return `<span class="pill p-conf">${s.End_Time <= S.now ? 'Took place' : 'Confirmed'}</span>`;
+  const c = counts(s.Spar_ID), need = [];
+  if (!c.j) need.push('judge'); if (c.d < MIN_DEB) need.push(`${MIN_DEB-c.d} debater${MIN_DEB-c.d>1?'s':''}`);
+  return `<span class="pill p-open">Needs ${need.join(' + ')}</span>`;
+}
+function feePill(s){ return s.Fee_Mode === 'Paid' ? `<span class="pill p-paid"><span class="coin" style="width:14px;height:14px;font-size:8px">C</span>59 coins</span>` : `<span class="pill p-free">Free</span>`; }
+function bar(s){
+  const c = counts(s.Spar_ID);
+  const deb = Array.from({length:MAX_DEB},(_,i)=>`<i class="${i<c.d?'f':(i<MIN_DEB?'need':'')}"></i>`).join('');
+  return `<div class="slots"><span class="lbl">Judge</span><div class="bar"><i class="${c.j?'fj':'need'}"></i></div><span class="lbl">Debaters ${c.d}/${MAX_DEB}</span><div class="bar">${deb}</div></div>`;
+}
+function joinBlock(s){
+  const u = me();
+  if (S.now > s.Start_Time - CUTOFF_MIN*MIN) return {why:`Joining closed ${CUTOFF_MIN} min before start`};
+  if (s.Fee_Mode==='Paid' && u.role==='Debater' && u.Current_Balance < balanceNeeded(u.id)) return {why:`You need ${balanceNeeded(u.id)} coins`, coins:true};
+  return null;
+}
+function sparCard(s){
+  const host = hostOf(s.Spar_ID), hu = user(keyOf(host));
+  const acc = accepted(s.Spar_ID);
+  const mine = myBooking(s.Spar_ID, S.current);
+  const d = new Date(s.Start_Time);
+  let cta = '';
+  if (mine) cta = `<span class="pill ${mine.Booking_Status==='Accepted'?'p-conf':'p-muted'}">${mine.Is_Host?'Hosting':mine.Booking_Status==='Accepted'?'Joined':mine.Booking_Status}</span>`;
+  else if (isOpen(s) || (s.Spar_Status==='Confirmed' && s.End_Time > S.now)){
+    const b = joinBlock(s);
+    cta = b ? `<span class="note">${b.why}</span>` : `<button class="btn btn-brand" data-join="${s.Spar_ID}">Join</button>`;
+  }
+  return `<article class="card spar-card ${s.Spar_Status==='Cancelled'?'dim':''}" data-open="${s.Spar_ID}" tabindex="0" aria-label="Spar on ${fmt(s.Start_Time)}">
+    <div class="sc-top">
+      <div class="date"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB',{month:'short'})}</span></div>
+      <div style="flex:1;min-width:0">
+        <div class="sc-time">${d.toLocaleDateString('en-GB',{weekday:'long'})}, ${fmtTime(s.Start_Time)} – ${fmtTime(s.End_Time)}</div>
+        <div class="pills"><span class="pill p-format">WSDC</span>${feePill(s)}${statusPill(s)}</div>
+      </div>
+    </div>
+    ${bar(s)}
+    <div class="sc-foot">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <div class="avatars">${acc.slice(0,6).map(b=>avatar(keyOf(b))).join('')}</div>
+        <span class="host-line">Hosted by ${esc(hu.name)}</span>
+      </div>
+      ${cta}
+    </div>
+  </article>`;
+}
+
+/* ----- pages ----- */
+function pDashboard(){
+  const u = me();
+  const upcomingAll = S.spars.filter(s => s.Spar_Status !== 'Cancelled' && s.End_Time > S.now).sort((a,b)=>a.Start_Time-b.Start_Time);
+  const find = upcomingAll.filter(s => !myBooking(s.Spar_ID, S.current) && (isOpen(s) || counts(s.Spar_ID).d < MAX_DEB));
+  const mineUp = upcomingAll.filter(s => myBooking(s.Spar_ID, S.current)?.Booking_Status === 'Accepted');
+  const hist = S.spars.filter(s => { const b = myBooking(s.Spar_ID, S.current); return b && (s.Spar_Status==='Cancelled' || s.End_Time <= S.now || b.Booking_Status !== 'Accepted'); }).sort((a,b)=>b.Start_Time-a.Start_Time);
+  const lists = {find_spars:find, upcoming:mineUp, history:hist};
+  const order = ['find_spars','upcoming','history'];
+  const dir = order.indexOf(dashTab) - order.indexOf(prevTab);
+  const empty = {
+    find_spars:`<div class="empty"><b>No open spars right now</b>Host one and others can join.<br><a class="btn btn-brand" href="#/spar-booking">Host a spar</a></div>`,
+    upcoming:`<div class="empty"><b>Nothing scheduled</b>Join a spar from Find spars to see it here.</div>`,
+    history:`<div class="empty"><b>No past spars yet</b>Spars you've finished, left or that were cancelled show up here.</div>`};
+  const list = lists[dashTab];
+  return `<div class="page-head">
+      <div><h1>Hi, ${esc(u.name.split(' ').at(-1))}</h1><p class="sub">${u.role === 'Judge' ? 'Pick a spar to judge, or host your own.' : 'Find a spar that fits your schedule, or host one.'}</p></div>
+      <a class="btn btn-brand btn-lg host-spar-cta" href="#/spar-booking">+ Host a spar</a>
+    </div>
+    <div class="tabs" role="tablist">
+      ${[['find_spars','Find spars'],['upcoming','Upcoming'],['history','History']].map(([k,l])=>`<button role="tab" aria-selected="${dashTab===k}" data-tab="${k}">${l}<span class="n">${lists[k].length}</span></button>`).join('')}
+    </div>
+    <div class="t-page" style="--from:${dir>0?'8px':dir<0?'-8px':'0'}" role="tabpanel">
+      ${list.length ? `<div class="grid">${list.map(sparCard).join('')}</div>` : empty[dashTab]}
+    </div>`;
+}
+
+function pSpar(id){
+  const s = spar(id); if (!s) return p404();
+  const u = me(), host = hostOf(id), hostKey = keyOf(host), iHost = hostKey === u.key;
+  const mine = myBooking(id, u.key), c = counts(id);
+  const rows = bookingsOf(id).map(b => { const p = user(keyOf(b));
+    const canReject = iHost && !b.Is_Host && b.Booking_Status==='Accepted' && isOpen(s);
+    return `<tr><td><div class="who">${avatar(keyOf(b))}<div><b>${esc(p.name)}</b><div class="note">@${esc(p.Username)}</div></div></div></td><td>${p.role}${b.Is_Host?' · Host':''}</td><td><span class="pill ${b.Booking_Status==='Accepted'?'p-conf':b.Booking_Status==='Rejected'?'p-canc':'p-muted'}">${b.Booking_Status}</span></td><td class="note">${fmt(b.Created_At)}</td><td>${canReject?`<button class="btn btn-ghost" data-reject="${b.Booking_ID}">Reject</button>`:''}</td></tr>`; }).join('');
+  const seats = `<div class="progress-big"><div class="seat judge ${c.j?'f':'need'}">J</div>${Array.from({length:MAX_DEB},(_,i)=>`<div class="seat ${i<c.d?'f':i<MIN_DEB?'need':''}">${i<c.d?'D':''}</div>`).join('')}</div>`;
+  let actions = '', note = '';
+  const live = s.Spar_Status !== 'Cancelled' && s.End_Time > S.now;
+  if (live){
+    if (iHost){ if (isOpen(s)) actions = `<button class="btn btn-danger btn-lg" data-cancel="${id}">Cancel spar</button>`; else note = 'Confirmed spars can’t be cancelled.'; }
+    else if (mine?.Booking_Status === 'Accepted'){ if (isOpen(s)) actions = `<button class="btn btn-outline btn-lg" data-exit="${id}">Leave spar</button>`; else note = 'You’re in. Confirmed spars can’t be left.'; }
+    else if (mine) note = `Your booking was ${mine.Booking_Status.toLowerCase()}. You can’t join this spar again.`;
+    else { const b = joinBlock(s); actions = b ? (b.coins ? `<a class="btn btn-brand btn-lg" href="#/coins">Top up coins</a>` : '') : `<button class="btn btn-brand btn-lg" data-join="${id}">Join spar${s.Fee_Mode==='Paid'&&u.role==='Debater'?' · 59 coins':''}</button>`; note = b ? b.why + '.' : (s.Fee_Mode==='Paid'&&u.role==='Debater' ? (isOpen(s)?'Coins are taken only when the spar is confirmed.':'The spar is confirmed, so 59 coins are taken when you join.') : 'Joining is instant.'); }
+  }
+  return `<a class="back" href="#/">← Back to dashboard</a>
+  <div class="page-head"><div><h1>${new Date(s.Start_Time).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h1><p class="sub">${fmtTime(s.Start_Time)} – ${fmtTime(s.End_Time)} · Spar ${s.Spar_ID}</p></div><div class="pills">${statusPill(s)}${feePill(s)}<span class="pill p-format">WSDC</span></div></div>
+  <div class="detail">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <section class="card"><h2>Seats</h2>${seats}<p class="note">${c.j}/1 judge · ${c.d}/${MAX_DEB} debaters. The spar is confirmed automatically at 1 judge and 4 debaters.</p></section>
+      <section class="card"><h2>People</h2><table class="roster"><thead><tr><th>Name</th><th>Role</th><th>Booking</th><th>Joined</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>
+    </div>
+    <aside class="card side-card">
+      <dl class="kv"><dt>Host</dt><dd>${esc(user(hostKey).name)}</dd><dt>Format</dt><dd>WSDC</dd><dt>Fee</dt><dd>${s.Fee_Mode==='Paid'?'59 coins per debater':'Free'}</dd><dt>Joining closes</dt><dd>${fmt(s.Start_Time - CUTOFF_MIN*MIN)}</dd></dl>
+      ${actions}${note?`<p class="note">${note}</p>`:''}
+    </aside>
+  </div>`;
+}
+
+function pBooking(){
+  const u = me(), start = S.now + 3*HOUR;
+  const coinsNote = u.role==='Debater' ? `You have ${u.Current_Balance} coins; a Paid spar needs ${balanceNeeded(u.id)}.` : 'Judges host Paid spars without coins.';
+  return `<a class="back" href="#/">← Back to dashboard</a>
+  <div class="page-head"><div><h1>Host a spar</h1><p class="sub">You become the host. The spar confirms itself once 1 judge and 4 debaters have joined.</p></div></div>
+  <form class="card form" id="bookForm">
+    <div class="field"><label>Fee</label>
+      <div class="choice">
+        <button type="button" data-hfee="Free" aria-pressed="${hostFee==='Free'}"><b>Free</b><span>No coins needed</span></button>
+        <button type="button" data-hfee="Paid" aria-pressed="${hostFee==='Paid'}"><b>Paid</b><span>59 coins per debater</span></button>
+      </div><p class="help">${coinsNote}</p></div>
+    <div class="field"><label>Format</label><input class="input" value="WSDC" disabled></div>
+    <div class="row2">
+      <div class="field"><label for="bStart">Starts</label><input class="input" type="datetime-local" id="bStart" value="${toLocalInput(start)}" required></div>
+      <div class="field"><label for="bEnd">Ends</label><input class="input" type="datetime-local" id="bEnd" value="${toLocalInput(start+DEFAULT_LEN_H*HOUR)}" required></div>
+    </div>
+    <p class="help" style="margin-top:-8px">Start at least ${MIN_LEAD_H} hours from now. The end time is set 2 hours after the start until you change it.</p>
+    <div style="margin-top:20px;display:flex;gap:8px"><button class="btn btn-brand btn-lg" type="submit">Host spar</button><a class="btn btn-ghost btn-lg" href="#/">Cancel</a></div>
+  </form>`;
+}
+
+function pCoins(){
+  const u = me(); if (u.role !== 'Debater') return pJudgeNoCoins();
+  const held = unconfirmedPaid(u.id);
+  const rows = S.txns.filter(t=>t.Debater_ID===u.id).slice().reverse().map(t=>`<tr><td>${fmt(t.Timestamp)}</td><td>${t.Transaction_Type.replace('_',' ')}</td><td class="${t.Transaction_Type==='Deduct'?'minus':'plus'}">${t.Transaction_Type==='Deduct'?'−':'+'}${t.Amount}</td><td>${t.Spar_ID?`<a href="#/spar/${t.Spar_ID}" style="color:var(--brand);font-weight:600">${t.Spar_ID}</a>`:'—'}</td><td>${t.Current_Balance}</td></tr>`).join('');
+  return `<div class="page-head"><div><h1>Coins</h1><p class="sub">Use coins to join Paid spars. 59 coins are taken when a spar is confirmed.</p></div></div>
+  <div style="display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:16px" class="coins-top">
+    <section class="card balance-card"><div class="sub" style="margin:0 0 8px">Your balance</div><div class="big">${u.Current_Balance}</div><div class="sub" style="margin-top:8px">${held?`${held} open Paid spar${held>1?'s':''} will take ${held*FEE} coins if confirmed`:'No coins on hold'}</div></section>
+    <section><h2>Top up</h2><div class="packs">${PACKS.map(p=>`<a class="pack" href="#/coins/payment?amount=${p.c}"><div class="amt">${p.c} coins</div><div class="vnd">${p.vnd}</div></a>`).join('')}</div><p class="help">Payments are processed by PayOS. Coins can’t be withdrawn.</p></section>
+  </div>
+  <h2 style="margin-top:28px">History</h2>
+  ${rows?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Time</th><th>Type</th><th>Coins</th><th>Spar</th><th>Balance after</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty"><b>No transactions yet</b>Top up to join your first Paid spar.</div>`}`;
+}
+function pJudgeNoCoins(){ return `<div class="empty"><b>Coins are for debaters</b>Judges take part in every spar for free.<br><a class="btn btn-outline" href="#/">Back to dashboard</a></div>`; }
+
+function pPayment(amount){
+  const p = PACKS.find(x=>String(x.c)===amount); if (!p || me().role!=='Debater') return p404();
+  return `<div class="card pay">
+    <a class="back" href="#/coins">← Choose another pack</a>
+    <h1 style="font-size:22px">Pay with PayOS</h1><p class="sub">Scan the code in your banking app to finish.</p>
+    <div class="qr" role="img" aria-label="Payment QR code (demo)"></div>
+    <div class="line"><span>Pack</span><b>${p.c} coins</b></div>
+    <div class="line"><span>Total</span><b>${p.vnd}</b></div>
+    <div style="display:flex;gap:8px;margin-top:20px"><button class="btn btn-brand btn-lg" style="flex:1" data-paid="${p.c}">I’ve paid (demo)</button><a class="btn btn-outline btn-lg" href="#/coins/cancel">Cancel</a></div>
+  </div>`;
+}
+function pResult(kind, amount){
+  if (kind === 'success') return `<div class="result"><svg class="check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="var(--primary-50)"/><path d="M24 37l8 8 16-17" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Payment successful</h1><p class="sub">${amount?`${amount} coins were added. `:''}Your balance is now ${me().Current_Balance} coins.</p><div style="margin-top:20px;display:flex;gap:8px;justify-content:center"><a class="btn btn-brand btn-lg" href="#/">Find a spar</a><a class="btn btn-outline btn-lg" href="#/coins">View coins</a></div></div>`;
+  return `<div class="result"><h1>Payment cancelled</h1><p class="sub">No coins were charged or added.</p><div style="margin-top:20px"><a class="btn btn-outline btn-lg" href="#/coins">Back to coins</a></div></div>`;
+}
+function pNotifs(){
+  const list = S.notifs.filter(n=>n.key===S.current);
+  setTimeout(()=>{ if (list.some(n=>!n.read)){ list.forEach(n=>n.read=true); save(); renderNav(route()); } }, 1200);
+  return `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Confirmations, cancellations and removals from spars.</p></div></div>
+  ${list.length?`<div class="card" style="padding:0">${list.map(n=>`<div class="notif"><span class="dot ${n.read?'read':''}"></span><div><div>${esc(n.text)}</div><time>${fmt(n.at)}</time></div></div>`).join('')}</div>`:`<div class="empty"><b>You’re all caught up</b>We’ll let you know when a spar you’re in changes.</div>`}`;
+}
+function pDb(){
+  const t = (name, rows, cols) => `<h2 style="margin-top:24px">${name} <span class="note">(${rows.length})</span></h2><div class="tbl-wrap" style="max-height:300px"><table class="tbl"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>{const v=r[c];return v===null||v===undefined?'<td class="null">NULL</td>':`<td>${esc(/Time|_At|Timestamp/.test(c)?fmtFull(v):typeof v==='boolean'?String(v).toUpperCase():v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="page-head"><div><h1>Database (test page)</h1><p class="sub">Live view of the five tables. Not part of the production site.</p></div></div>` +
+    t('Debater',S.debaters,['Debater_ID','Debater_Name','Username','Email','Institution_Level','Current_Balance'])+t('Judge',S.judges,['Judge_ID','Judge_Name','Username','Email'])+t('Spar_Details',S.spars,['Spar_ID','Spar_Status','Fee_Mode','Start_Time','End_Time'])+t('Spar_Booking',S.bookings,['Booking_ID','Spar_ID','Judge_ID','Debater_ID','Is_Host','Booking_Status','Created_At'])+t('Transactions',S.txns,['Transaction_ID','Debater_ID','Spar_ID','Transaction_Type','Amount','Current_Balance','Timestamp']);
+}
+function p404(){ return `<div class="result"><h1>Page not found</h1><p class="sub">The link may be broken or the spar no longer exists.</p><a class="btn btn-brand btn-lg" href="#/" style="margin-top:16px">Go to dashboard</a></div>`; }
+
+function renderDev(){
+  $('#dev').innerHTML = `<b>Test tools</b><span>${fmt(S.now)}</span><button data-adv="15">+15m</button><button data-adv="60">+1h</button><button data-adv="1440">+1d</button><a href="#/test-db">DB</a><button data-reset>Reset</button>`;
+}
+function render(){
+  const r = route();
+  renderNav(r); renderDev();
+  const pages = {dashboard:pDashboard, spar:()=>pSpar(r[1]), booking:pBooking, coins:pCoins, payment:()=>pPayment(r[1]), result:()=>pResult(r[1],r[2]), notifications:pNotifs, db:pDb, '404':p404};
+  $('#main').innerHTML = (pages[r[0]]||p404)();
+  document.title = ({dashboard:'Dashboard',spar:'Spar',booking:'Host a spar',coins:'Coins',payment:'Payment',result:'Payment',notifications:'Notifications',db:'Database'}[r[0]]||'Not found') + ' | Debatium';
+}
+
+/* ----- events ----- */
+function doJoin(sid){
+  const u = me(), was = spar(sid).Spar_Status;
+  const err = joinSpar(u.key, sid); save(); render();
+  if (err) return toast(err, true);
+  if (was === null && spar(sid).Spar_Status === 'Confirmed') toast('Spar confirmed! Everyone in it has been notified.', 'confirm');
+  else toast('You joined the spar.');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-join],[data-tab],[data-hfee],[data-cancel],[data-exit],[data-reject],[data-paid],[data-adv],[data-reset],[data-open]');
+  if (!t) return; const u = me();
+  if (t.dataset.join){ e.stopPropagation(); return doJoin(t.dataset.join); }
+  if (t.dataset.tab){ prevTab = dashTab; dashTab = t.dataset.tab; return render(); }
+  if (t.dataset.hfee){ hostFee = t.dataset.hfee; document.querySelectorAll('[data-hfee]').forEach(b=>b.setAttribute('aria-pressed', b===t)); return; }
+  if (t.dataset.cancel) return modal('Cancel this spar?','Everyone who joined will be notified. This can’t be undone.','Cancel spar',()=>{ const err = hostCancel(u.key, t.dataset.cancel); save(); render(); toast(err||'Spar cancelled.', !!err); }, true);
+  if (t.dataset.exit) return modal('Leave this spar?','You won’t be able to join this spar again.','Leave spar',()=>{ const err = exitSpar(u.key, t.dataset.exit); save(); render(); toast(err||'You left the spar.', !!err); }, true);
+  if (t.dataset.reject){ const err = rejectBooking(u.key, t.dataset.reject); save(); render(); return toast(err||'Removed from the spar.', !!err); }
+  if (t.dataset.paid){ topUp(u.id, +t.dataset.paid); save(); return go(`/coins/success?amount=${t.dataset.paid}`); }
+  if (t.dataset.adv){ S.now += +t.dataset.adv*MIN; runSystemJobs(); save(); render(); return toast(`Clock moved to ${fmt(S.now)}.`); }
+  if (t.hasAttribute('data-reset')){ seed(); save(); go('/'); render(); return toast('Demo data reset.'); }
+  if (t.dataset.open && !e.target.closest('a,button')) return go(`/spar/${t.dataset.open}`);
+});
+document.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.dataset?.open) go(`/spar/${e.target.dataset.open}`); if (e.key==='Escape') $('#modalRoot').innerHTML=''; });
+let endTouched = false;
+document.addEventListener('input', e => {
+  if (e.target.id==='bEnd') endTouched = true;
+  if (e.target.id==='bStart' && !endTouched){ const s = new Date(e.target.value).getTime(); if (!isNaN(s)) $('#bEnd').value = toLocalInput(s+DEFAULT_LEN_H*HOUR); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id==='bookForm'){
+    const err = createSpar(S.current, hostFee, new Date($('#bStart').value).getTime(), new Date($('#bEnd').value).getTime());
+    save(); if (err) return toast(err, true);
+    endTouched = false; go(`/spar/${S.spars.at(-1).Spar_ID}`); toast('Spar created. You’re the host.');
+  }
+});
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
+
+S = load(); if (!S) { seed(); save(); }
+runSystemJobs(); render();
+</script>
+</body>
+</html>
