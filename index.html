@@ -1731,173 +1731,7 @@ const DICTIONARY = [
 ];
 
 </script>
-<script>
-/* Demo backend. All data is local to this browser; no real payments or authentication. */
-(() => {
-  const FEE = 59, PACKS = [50, 100, 200, 500], METHODS = ['BankApp', 'EWallet'];
-  const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); return `${isoDay(d)} ${pad(h)}:00`; };
-  const stamp = () => { const d = new Date(); return `${isoDay(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
-  const uid = prefix => prefix + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
-  const p = (id, name, type, host = false) => ({ booking: 'B' + id, id, name, username: name.toLowerCase().replace(/ /g, '_'), type, host, side: null, position: null });
-  const room = (id, days, h, lang, topic, mode, people) => ({ Spar_ID: id, Motion_Topic: topic, Motion_Type: 'Impromptu', Spar_Status: '', Cancel_Reason: '', Fee_Mode: mode, Fee_Coins: mode === 'Paid' ? FEE : 0, Language: lang, Start_Time: at(days, h), End_Time: at(days, h + 2), people, exits: {} });
-  let s = { me: null, users: {}, tx: [], demoBalances: {}, created: stamp(), spars: [
-    room('S0001', 1, 19, 'English', 'Education', 'Free', [p('d1', 'Minh Demo', 'Debater', true), p('j1', 'Judge Demo', 'Judge')]),
-    room('S0002', 3, 20, 'Vietnamese', 'Economics', 'Paid', [p('d2', 'Linh Demo', 'Debater', true)]) ] };
-  try { const saved = JSON.parse(localStorage.getItem('demoDb')); if (saved?.users && Array.isArray(saved.spars)) s = saved; } catch {}
-  s.tx ||= []; s.demoBalances ||= {}; s.created ||= stamp();
-  // Older demo stored an independent signed-in copy and anonymous transactions.
-  // Keep its latest balance, but never show a legacy transaction to an unverified owner.
-  if (s.me) {
-    const account = Object.values(s.users).find(u => u.id === s.me.id);
-    if (account) { Object.assign(account, s.me); s.me = account; } else s.me = null;
-  }
-  if (!s.spars.some(x => x.Spar_ID === 'S-DEMO')) {
-    s.spars.push({ ...room('S-DEMO', 2, 18, 'Vietnamese', 'Technology', 'Paid', [
-      p('demo_d1', 'An Demo', 'Debater', true), p('demo_d2', 'Bình Demo', 'Debater'), p('demo_d3', 'Chi Demo', 'Debater'), p('demo_j1', 'Judge Demo', 'Judge')
-    ]), demo: true });
-  }
-  for (const x of s.spars) {
-    x.exits ||= {};
-    for (const q of x.people) if (q.type === 'Debater' && !Object.values(s.users).some(u => u.id === q.id) && !Object.hasOwn(s.demoBalances, q.id)) s.demoBalances[q.id] = 500;
-  }
-  const fail = code => { throw new Error(code); };
-  const user = id => Object.values(s.users).find(u => u.id === id);
-  const balance = id => user(id)?.balance ?? s.demoBalances[id] ?? 0;
-  const setBalance = (id, n) => { const u = user(id); if (u) u.balance = n; else s.demoBalances[id] = n; };
-  const paid = x => x.Fee_Mode === 'Paid';
-  const open = x => !x.Spar_Status;
-  const start = x => new Date(x.Start_Time.replace(' ', 'T')).getTime();
-  const end = x => new Date(x.End_Time.replace(' ', 'T')).getTime();
-  const heldFor = id => s.spars.filter(x => open(x) && paid(x) && x.people.some(q => q.id === id && q.type === 'Debater')).reduce((n, x) => n + x.Fee_Coins, 0);
-  const available = id => balance(id) - heldFor(id);
-  const profile = () => s.me && { ...user(s.me.id), held: heldFor(s.me.id), available: available(s.me.id) };
-  const signIn = (email, role, name) => {
-    if (!email || !['Debater', 'Judge'].includes(role)) fail('invalid');
-    if (!Object.hasOwn(s.users, email)) s.users[email] = { id: uid('U'), name, role, balance: 0 };
-    s.me = s.users[email];
-    return profile();
-  };
-  const expire = () => {
-    for (const x of s.spars) if (open(x) && start(x) <= Date.now()) {
-      x.Spar_Status = 'Cancelled';
-      x.Cancel_Reason = x.people.some(q => q.type === 'Judge') ? 'TooFewDebaters' : x.people.filter(q => q.type === 'Debater').length < 4 ? 'NoJudgeTooFewDebaters' : 'NoJudge';
-    }
-  };
-  const hasDebit = (id, x) => s.tx.some(r => r.Debater_ID === id && r.Spar_ID === x.Spar_ID && r.Transaction_Type === 'Deduct');
-  const debit = (id, x) => {
-    if (hasDebit(id, x)) return;
-    if (balance(id) < x.Fee_Coins) fail('coins');
-    setBalance(id, balance(id) - x.Fee_Coins);
-    s.tx.unshift({ Transaction_ID: uid('T'), Debater_ID: id, Spar_ID: x.Spar_ID, Motion_Topic: x.Motion_Topic, Transaction_Type: 'Deduct', Amount: x.Fee_Coins, Current_Balance: balance(id), Timestamp: stamp() });
-  };
-  const confirm = x => {
-    const debaters = x.people.filter(q => q.type === 'Debater');
-    if (!open(x) || debaters.length < 4 || !x.people.some(q => q.type === 'Judge')) return false;
-    if (paid(x)) {
-      if (debaters.some(q => !hasDebit(q.id, x) && balance(q.id) < x.Fee_Coins)) fail('coins');
-      debaters.forEach(q => debit(q.id, x));
-    }
-    x.Spar_Status = 'Confirmed';
-    x.Confirmed_At = stamp();
-    return true;
-  };
-  const clash = (id, x) => s.spars.some(y => y !== x && y.Spar_Status !== 'Cancelled' && y.people.some(q => q.id === id) && start(y) < end(x) && start(x) < end(y));
-  const blocker = x => {
-    if (!s.me) return null;
-    const id = s.me.id, role = s.me.role;
-    if (x.people.some(q => q.id === id) || x.exits[id]) return null;
-    if (x.Spar_Status === 'Cancelled') return 'closed';
-    if (start(x) - Date.now() < 15 * 60000) return 'join_closed';
-    if (x.people.filter(q => q.type === role).length >= (role === 'Judge' ? 1 : 6)) return 'full';
-    if (clash(id, x)) return 'overlap';
-    if (paid(x) && role === 'Debater' && available(id) < x.Fee_Coins) return 'coins';
-    return null;
-  };
-  const list = () => s.spars.map(x => {
-    const mine = x.people.find(q => q.id === s.me?.id), exited = s.me && x.exits[s.me.id];
-    return { ...x, mine: mine ? { host: mine.host, status: 'Accepted', booking: mine.booking, charged: hasDebit(mine.id, x) } : exited ? { host: false, status: exited } : null, blocker: blocker(x) };
-  });
-  const self = host => p(s.me.id, s.me.name, s.me.role, host);
-  const stats = () => {
-    const users = Object.values(s.users), records = s.tx.filter(r => user(r.Debater_ID));
-    const distribution = (table, column, rows, key) => ({ table, column, values: Object.entries(rows.reduce((m, r) => { const k = r[key]; if (k) m[k] = (m[k] || 0) + 1; return m; }, {})) });
-    const summarize = values => {
-      const a = values.filter(Number.isFinite).sort((x,y)=>x-y), n = a.length;
-      if (!n) return null;
-      return { count: n, min: a[0], median: (a[Math.floor((n-1)/2)] + a[Math.floor(n/2)])/2, mean: a.reduce((x,y)=>x+y,0)/n, max: a[n-1] };
-    };
-    const debaters = users.filter(u=>u.role==='Debater'), judges = users.filter(u=>u.role==='Judge');
-    return { period: [s.created, stamp()], counts: { User: users.length, Debater: debaters.length, Judge: judges.length, Spar_Details: s.spars.length, Spar_Booking: s.spars.reduce((n,x)=>n+x.people.length,0), Transaction: records.length, Site_Visit: 0 },
-      numbers: Object.fromEntries(Object.entries({ balance: summarize(debaters.map(u=>u.balance)), topup: summarize(records.filter(r=>r.Transaction_Type==='Top_Up').map(r=>r.Amount_VND)), sparMinutes: summarize(s.spars.map(x=>(end(x)-start(x))/60000)) }).filter(([,v])=>v)),
-      groups: [distribution('User','User_Type',users,'role'), distribution('Spar_Details','Fee_Mode',s.spars,'Fee_Mode'), distribution('Spar_Details','Spar_Status',s.spars,'Spar_Status'), distribution('Transaction','Transaction_Type',records,'Transaction_Type'), distribution('Transaction','Payment_Method',records,'Payment_Method')],
-      transactionSummary: { topups: records.filter(r=>r.Transaction_Type==='Top_Up').reduce((sum,r)=>sum+r.Amount,0), deductions: records.filter(r=>r.Transaction_Type==='Deduct').reduce((sum,r)=>sum+r.Amount,0) } };
-  };
-  function route(path, b) {
-    if (path === 'me') return profile();
-    if (path === 'spars' && !b) return list();
-    if (path === 'login') { const email = b.email.trim().toLowerCase(); return signIn(email, 'Debater', email.split('@')[0]); }
-    if (path === 'register') { const email = b.email.trim().toLowerCase(); if (Object.hasOwn(s.users,email)) fail('email_taken'); return signIn(email, b.role, b.fullName.trim()); }
-    if (path === 'logout') { s.me = null; return {}; }
-    if (path === 'stats') return stats();
-    if (path.startsWith('admin/') || !s.me) fail(path.startsWith('admin/') ? 'forbidden' : 'signin');
-    const id = s.me.id, role = s.me.role;
-    if (path === 'wallet' || path === 'top-up') {
-      if (role !== 'Debater') fail('forbidden');
-      if (path === 'wallet') return { balance: balance(id), held: heldFor(id), available: available(id), transactions: s.tx.filter(r => r.Debater_ID === id), demoSpar: s.spars.find(x=>x.demo && open(x) && !x.people.some(q=>q.id===id) && !x.exits[id])?.Spar_ID };
-      if (!PACKS.includes(b.coins) || !METHODS.includes(b.method)) fail('invalid');
-      setBalance(id, balance(id) + b.coins);
-      s.tx.unshift({ Transaction_ID: uid('T'), Debater_ID: id, Timestamp: stamp(), Transaction_Type: 'Top_Up', Amount: b.coins, Current_Balance: balance(id), Amount_VND: b.coins * 1000, Payment_Method: b.method, Payment_Reference: uid('DEMO-') });
-      return { me: profile() };
-    }
-    if (path === 'spars') {
-      if (!['Debater','Judge'].includes(role) || !['Paid','Free'].includes(b.feeMode) || !b.start || !b.end) fail('invalid');
-      const x = { ...room(uid('S'), 0, 0, b.language, b.motionTopic, b.feeMode, [self(true)]), Motion_Type: b.motionType, Start_Time: b.start.replace('T', ' '), End_Time: b.end.replace('T', ' ') };
-      if (!Number.isFinite(start(x)) || start(x) < Date.now()+120*60000) fail('too_soon');
-      if (!Number.isFinite(end(x)) || end(x) <= start(x)) fail('end_invalid');
-      if (clash(id,x)) fail('overlap');
-      if (paid(x) && role==='Debater' && available(id)<x.Fee_Coins) fail('coins');
-      s.spars.push(x);
-      return { me: profile(), spar: x.Spar_ID };
-    }
-    const x = s.spars.find(q => q.Spar_ID === b?.spar) || fail('not_found');
-    const mine = x.people.find(q => q.id === id);
-    let confirmed = false;
-    if (path === 'join') {
-      if (mine || x.exits[id]) fail('joined_before');
-      const reason = blocker(x); if (reason) fail(reason);
-      x.people.push(self(false));
-      if (x.Spar_Status === 'Confirmed') { if (role === 'Debater' && paid(x)) debit(id, x); }
-      else confirmed = confirm(x);
-    } else {
-      if (!open(x)) fail('not_open');
-      if (path === 'leave') {
-        if (!mine || mine.host) fail('forbidden');
-        x.people = x.people.filter(q => q.id !== id); x.exits[id] = 'Exited';
-      } else if (path === 'remove') {
-        if (!mine?.host) fail('forbidden');
-        const target = x.people.find(q=>q.booking===b.booking && !q.host); if (!target) fail('not_found');
-        x.people = x.people.filter(q=>q!==target); x.exits[target.id] = 'Rejected';
-      } else if (path === 'cancel') {
-        if (!mine?.host) fail('forbidden');
-        x.Spar_Status = 'Cancelled'; x.Cancel_Reason = 'HostCancelled';
-      } else fail('other');
-    }
-    return { me: profile(), spar: x.Spar_ID, confirmed, charged: hasDebit(id, x) };
-  }
-  const real = window.fetch.bind(window);
-  window.fetch = async (url, opts) => {
-    if (!String(url).startsWith('/api/')) return real(url, opts);
-    expire();
-    const before = JSON.stringify(s);
-    let body, status = 200;
-    try { body = route(String(url).slice(5).split('?')[0], opts?.body && JSON.parse(opts.body)); }
-    catch (e) { s = JSON.parse(before); if (s.me) s.me = user(s.me.id); status = 400; body = { error: e.message }; }
-    try { localStorage.setItem('demoDb', JSON.stringify(s)); } catch {}
-    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-  };
-})();
-
-</script>
+<!-- Local demo backend intentionally disabled in MySQL mode. -->
 <script>
 /* Debatiom front end: hash router + template strings, no dependencies. Data comes from server.py. */
 'use strict';
@@ -1921,14 +1755,43 @@ const invites = new Set(); // spars opened from an invite link
 const db = () => DB_COPY[lang];
 const val = v => VALUES[v]?.[lang === 'vi' ? 0 : 1] ?? v;
 /* Calls server.py. Throws an Error whose message is a key of DB_COPY.errors. */
+/* MySQL mode: request public gateway only; never include MySQL/bridge credentials. */
+const MYSQL_API_ORIGIN = 'https://debatium-mysql-api.stephonietran.workers.dev';
+const TOKEN_KEY='debatiom_mysql_session';
+let mysqlToken = null;
+try { mysqlToken = sessionStorage.getItem(TOKEN_KEY); } catch {}
+let mysqlVisitor;
+try {
+  mysqlVisitor=localStorage.getItem('debatiom_mysql_visitor');
+  if(!mysqlVisitor){mysqlVisitor=crypto.randomUUID();localStorage.setItem('debatiom_mysql_visitor',mysqlVisitor);}
+} catch { mysqlVisitor=crypto.randomUUID(); }
+function rememberMysqlToken(token) {
+  mysqlToken=token;
+  try { if(token)sessionStorage.setItem(TOKEN_KEY,token);else sessionStorage.removeItem(TOKEN_KEY); } catch {}
+}
 async function api(path, body) {
+  const headers={'X-Visitor-ID':mysqlVisitor,'X-Device-Type':matchMedia('(pointer: coarse)').matches?'Mobile':'Desktop'};
+  if(mysqlToken)headers.Authorization='Bearer '+mysqlToken;
+  if(body!==undefined){headers['Content-Type']='application/json';headers['X-Request-ID']=crypto.randomUUID();}
+  if(path==='register')body={...body,agreed:document.querySelector('#agree')?.checked===true};
+  const options={method:body===undefined?'GET':'POST',headers,cache:'no-store'};
+  if(body!==undefined)options.body=JSON.stringify(body);
   let res;
-  try { res = await fetch(`/api/${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch { throw new Error('offline'); }
-  if (!res.headers.get('Content-Type')?.includes('json')) throw new Error('offline');
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error);
+  try {
+    res=await fetch(MYSQL_API_ORIGIN+'/api/'+path,options);
+  } catch {
+    // Retry only once, only for idempotent business actions, using the SAME request ID.
+    if(!['top-up','spars','join','leave','remove','cancel'].includes(path)||body===undefined)throw new Error('offline');
+    try{res=await fetch(MYSQL_API_ORIGIN+'/api/'+path,options);}catch{throw new Error('offline');}
+  }
+  if(!res.headers.get('Content-Type')?.includes('json'))throw new Error('offline');
+  const data=await res.json();
+  if(!res.ok){if(data?.error==='signin')rememberMysqlToken(null);throw new Error(data?.error||'offline');}
+  if((path==='login'||path==='register')&&data?.token){const {token,...profile}=data;rememberMysqlToken(token);return profile;}
+  if(path==='logout'||(path==='me'&&!data))rememberMysqlToken(null);
   return data;
 }
+
 const errorText = e => db().errors[e.message] ?? db().errors.other;
 const later = (fn, ms) => { const id = setTimeout(fn, ms); cleanups.push(() => clearTimeout(id)); };
 
@@ -2760,7 +2623,7 @@ const ACTIONS = {
   filter(el) { home.page = 1; toggleIn(home.filters[el.dataset.key], el.dataset.value); keepFocus(el, refreshHome); },
   quick(el) { home.quick[el.dataset.key] = el.dataset.value; keepFocus(el, () => { $('#quick-form').innerHTML = quickHtml(); }); },
   page(el) { sparsView.page += Number(el.dataset.value); refreshSpars(); },
-  async share() { const link = `${location.origin}/#/spar/${roomId}/invite`; try { await navigator.clipboard.writeText(link); toast(t.detail.sparLinkCopied); } catch { toast(link); } },
+  async share() { const link = `${location.origin}${location.pathname}#/spar/${roomId}/invite`; try { await navigator.clipboard.writeText(link); toast(t.detail.sparLinkCopied); } catch { toast(link); } },
   'toggle-pw'(el) { const i = el.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.innerHTML = icon(show ? 'eyeOff' : 'eye', 18); el.setAttribute('aria-pressed', show); },
   google() { toast(db().noGoogle); },
   terms: openTerms,
